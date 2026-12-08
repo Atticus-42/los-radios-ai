@@ -1,6 +1,6 @@
 {
   "name": "los-radios-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "LOS Radios: radio line of sight and propagation checks for AI agents (MCP server and command line).",
   "type": "module",
   "bin": {

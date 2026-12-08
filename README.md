@@ -96,7 +96,7 @@ On Windows, if a client cannot start `npx` directly, set `"command": "cmd"` and 
 
 ## For agents that look for instructions
 
-This repository carries `AGENTS.md` and `SKILL.md` (an agent skill named `los-radios`), and the pack site serves `llms.txt` and `ai.html` at https://atticus-42.github.io/los-radios-packs/llms.txt and https://atticus-42.github.io/los-radios-packs/ai.html. `server.json` is the MCP Registry entry (`io.github.atticus-42/los-radios`).
+This repository carries `AGENTS.md` and `SKILL.md` (an agent skill named `los-radios`), and the pack site serves `llms.txt` and `ai.html` at https://atticus-42.github.io/los-radios-packs/llms.txt and https://atticus-42.github.io/los-radios-packs/ai.html. `server.json` is the MCP Registry entry (`io.github.Atticus-42/los-radios`).
 
 ## Tools
 
@@ -105,7 +105,7 @@ This repository carries `AGENTS.md` and `SKILL.md` (an agent skill named `los-ra
 - `find_relay`: relay hills that beat the direct link, least climb first.
 - `coverage_map`: coverage around one site, written as a KMZ and a PNG, with the share of area in each class.
 - `profile`: terrain profile between two points, written as an SVG.
-- `towers_near`: phone towers near a point.
+- `towers_near`: phone towers near a point: OpenCelliD cells, OpenStreetMap masts, and Smart and Globe sites with their sector directions and heights.
 - `province_towers_kmz`: a KMZ of the towers of one province, with estimated signal if asked.
 - `packs`: list or download map packs.
 - `mgrs`: convert between 10-digit MGRS and latitude/longitude.
@@ -131,7 +131,7 @@ Relays are listed only when they beat the direct link. Anything you leave out (r
 
 ## Limits
 
-Philippines map packs only. No HF prediction yet. Cell tower positions are crowd estimates. A result is a planning aid and does not replace a field test.
+Philippines map packs only. No HF prediction yet. Cell tower positions from OpenCelliD are crowd estimates; Smart and Globe site lists and OpenStreetMap masts are surveyed positions (Luzon site lists only). A result is a planning aid and does not replace a field test.
 
 ## Credits
 
@@ -140,6 +140,7 @@ Philippines map packs only. No HF prediction yet. Cell tower positions are crowd
 - Forest ground heights: derived from GEDTM30 v1.2 (Ho et al., 2025, PeerJ 13, e19673), OpenGeoHub, CC BY 4.0; changed to height differences in whole metres.
 - Cell tower positions: OpenCelliD, CC BY-SA 4.0.
 - Phone mast positions: © OpenStreetMap contributors, ODbL 1.0.
+- Cell site positions, sector directions and heights: Smart and Globe site lists (2019 to 2021).
 - Province borders: geoBoundaries (NAMRIA, PSA, OCHA Philippines), CC BY 3.0 IGO; simplified for this app.
 - Map data © OpenStreetMap contributors (ODbL), tiles by Protomaps.
 
