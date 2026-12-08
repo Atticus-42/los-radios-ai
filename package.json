@@ -1,0 +1,18 @@
+{
+  "name": "los-radios-ai",
+  "version": "0.1.0",
+  "description": "LOS Radios: radio line of sight and propagation checks for AI agents (MCP server and command line).",
+  "type": "module",
+  "bin": {
+    "los-radios-ai": "dist/los-ai.mjs"
+  },
+  "files": ["dist", "README.md", "CREDITS.md", "LICENSE"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Atticus-42/los-radios-ai.git"
+  }
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOS Radios for AI agents: radio line of sight and propagation (Philippines)</title>
+<meta name="description" content="Los Radios: radio line-of-sight propagation for AI agents. Link checks, link budgets, relay hills and coverage maps for VHF/UHF radios over Philippine terrain, as a command line or MCP server.">
+<style>
+body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #111; background: #fff; }
+pre { background: #f2f2f2; padding: 0.75rem; overflow-x: auto; }
+code { font-family: ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<h1>Los Radios: radio line-of-sight propagation for AI agents</h1>
+<p>LOS Radios checks radio line of sight and link budgets for VHF/UHF radios over Philippine terrain. It uses the same engine as the Los Radios phone app and runs on your own computer. Positions never leave it. You need Node 20 or newer.</p>
+
+<h2>Run it now</h2>
+<p>Read the guide, then check a link between two positions:</p>
+<pre>npx -y github:Atticus-42/los-radios-ai help
+npx -y github:Atticus-42/los-radios-ai link-check --a.at "51P TT 32887 00372" --b.at "51P TT 40100 05500"</pre>
+<p>The first check that needs terrain downloads the map pack for the area and says so in the output. Add <code>--offline</code> to forbid downloads.</p>
+
+<h2>Add it as an MCP server</h2>
+<pre>claude mcp add los-radios -- npx -y github:Atticus-42/los-radios-ai mcp</pre>
+<p>The README lists the setup for Claude Desktop, Codex, Gemini CLI and Cursor.</p>
+
+<h2>Commands</h2>
+<ul>
+<li><code>link-check</code>: can two radios talk. The verdict is GOOD (10 dB or more to spare), MARGINAL (0 to under 10 dB), NO_LINK (below 0 dB) or NO_DATA (terrain not installed).</li>
+<li><code>find-relay</code>: relay hills that beat the direct link, least climb first.</li>
+<li><code>coverage-map</code>: coverage around one site as a KMZ and a PNG.</li>
+<li><code>profile</code>: a terrain profile as an SVG.</li>
+<li><code>towers-near</code> and <code>province-towers-kmz</code>: phone towers.</li>
+<li><code>list-radios</code>, <code>packs</code>, <code>mgrs</code>, <code>guide</code>: radio ids, map packs, position conversion, the guide.</li>
+</ul>
+<p>Positions are a 10-digit MGRS such as 51P TT 32887 00372, or <code>--a.at.lat 14.5 --a.at.lon 121.0</code>. <code>help --json</code> prints every command with its input schema.</p>
+
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/Atticus-42/los-radios-ai">Source, README and releases</a></li>
+<li><a href="https://atticus-42.github.io/los-radios-packs/llms.txt">llms.txt</a></li>
+</ul>
+</body>
+</html>

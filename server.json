@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.atticus-42/los-radios",
+  "title": "LOS Radios",
+  "description": "Radio line-of-sight link checks, relays and coverage maps for VHF/UHF radios in the Philippines.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/Atticus-42/los-radios-ai",
+  "repository": {
+    "url": "https://github.com/Atticus-42/los-radios-ai",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/Atticus-42/los-radios-ai/releases/download/v0.1.0/los-radios.mcpb",
+      "version": "0.1.0",
+      "fileSha256": "b6d3906e6c015980c0e8ef30474d507f95d0fe5a75703526dbdaad97e84611ee",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# Los Radios: radio line-of-sight propagation for AI agents
+
+> LOS Radios checks radio line of sight and link budgets (VHF/UHF) over Philippine terrain with the same engine as the Los Radios phone app. It runs on your own computer as a command line or an MCP server, needs Node 20 or newer, and sends no positions anywhere.
+
+Try it with no setup:
+
+```
+npx -y github:Atticus-42/los-radios-ai help
+npx -y github:Atticus-42/los-radios-ai link-check --a.at "51P TT 32887 00372" --b.at "51P TT 40100 05500"
+```
+
+Add it as an MCP server in Claude Code:
+
+```
+claude mcp add los-radios -- npx -y github:Atticus-42/los-radios-ai mcp
+```
+
+## Docs
+
+- [README](https://github.com/Atticus-42/los-radios-ai/blob/main/README.md): setup for Claude Desktop, Claude Code, Codex, Gemini CLI and Cursor, every tool, folders and credits.
+- [AGENTS.md](https://github.com/Atticus-42/los-radios-ai/blob/main/AGENTS.md): how an agent should run it and report results.
+- [SKILL.md](https://github.com/Atticus-42/los-radios-ai/blob/main/SKILL.md): an agent skill for link checks, relays and coverage.
+- [Plain page for agents](https://atticus-42.github.io/los-radios-packs/ai.html): the same commands as one web page.
+
+## Tools
+
+- link-check: can two radios at two positions talk (GOOD, MARGINAL, NO_LINK or NO_DATA, with margins and reasons).
+- find-relay: relay hills that beat the direct link, least climb first.
+- coverage-map: coverage around one site as KMZ and PNG.
+- profile: terrain profile between two points as SVG.
+- towers-near, province-towers-kmz: phone towers.
+- list-radios, packs, mgrs, guide: radio ids, map packs, position conversion, the guide.
+
+## Optional
+
+- [Source and releases](https://github.com/Atticus-42/los-radios-ai): the one-file program and the Claude Desktop extension (.mcpb).
