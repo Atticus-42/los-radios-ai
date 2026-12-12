@@ -18252,7 +18252,7 @@ var ForestReader = class extends DropReader {
 
 // ../../app/src/lib/packs/manifest.ts
 var REGION_RE = /^[A-Za-z0-9_-]+$/;
-var FILE_RE = /^(terrain\/[NS]\d{2}[EW]\d{3}\.lrt|landcover\/[NS]\d{2}[EW]\d{3}\.lcv|forest\/[NS]\d{2}[EW]\d{3}\.lbe|forest\/ATTRIBUTION\.txt|topo\.pmtiles|cells\/515\.cel|cells\/ATTRIBUTION\.txt|masts\/ph\.json|masts\/ATTRIBUTION\.txt|sites\/ph\.json|sites\/ATTRIBUTION\.txt|hf\/ssn\.json)$/;
+var FILE_RE = /^(terrain\/[NS]\d{2}[EW]\d{3}\.lrt|landcover\/[NS]\d{2}[EW]\d{3}\.lcv|forest\/[NS]\d{2}[EW]\d{3}\.lbe|forest\/ATTRIBUTION\.txt|topo\.pmtiles|cells\/515\.cel|cells\/ATTRIBUTION\.txt|masts\/ph\.json|masts\/ATTRIBUTION\.txt|sites\/ph\.json|sites\/ATTRIBUTION\.txt|hf\/ssn\.json|coverage\/meta\.json|coverage\/(smart|globe|dito)\/(main|reach)\/[NS]\d{2}[EW]\d{3}\.lcc)$/;
 var GROUND_RE = /^bare\/([NS]\d{2}[EW]\d{3}\.drp|ATTRIBUTION\.txt)$/;
 var TILE_RE = /^[NS]\d{2}[EW]\d{3}$/;
 var SHA_RE = /^[0-9a-fA-F]{64}$/;
@@ -18606,10 +18606,13 @@ async function readManifests(dir) {
   }
   const out = [];
   for (const name of names) {
-    try {
-      const m = parseManifest(JSON.parse(await readFile(join(dir, name, "manifest.json"), "utf8")));
-      if (m.region === name && isTerrainRegion(m)) out.push(m);
-    } catch {
+    for (const file2 of ["pack.json", "manifest.json"]) {
+      try {
+        const m = parseManifest(JSON.parse(await readFile(join(dir, name, file2), "utf8")));
+        if (m.region === name && isTerrainRegion(m)) out.push(m);
+        break;
+      } catch {
+      }
     }
   }
   return out;
@@ -38405,7 +38408,7 @@ function date4(params) {
 // package.json
 var package_default = {
   name: "los-radios-ai",
-  version: "0.1.1",
+  version: "0.1.2",
   private: true,
   description: "Los Radios line-of-sight checks for AI agents: a local MCP server and command line.",
   type: "module",
@@ -38536,7 +38539,8 @@ var PACK_REGIONS = [
   { id: "mindanao", name: "Mindanao" },
   { id: "cells-ph", name: "Cell towers, Philippines" },
   { id: "masts-ph", name: "Phone masts, OpenStreetMap" },
-  { id: "sites-ph", name: "Cell sites, Smart and Globe" }
+  { id: "sites-ph", name: "Cell sites, Smart and Globe" },
+  { id: "cover-luzon", name: "Phone coverage, Luzon (precomputed)" }
 ];
 
 // src/core/packs.ts
@@ -39121,10 +39125,10 @@ function J(nu) {
 }
 function p2108UrbanLossDb(freqMHz, heightM) {
   if (!Number.isFinite(freqMHz) || !Number.isFinite(heightM)) return 0;
-  if (freqMHz < 30 || freqMHz > 3e3) return 0;
+  if (freqMHz < 30) return 0;
   const h = Math.max(heightM, 0);
   if (h >= CLUTTER_R_M) return 0;
-  const fGHz = freqMHz / 1e3;
+  const fGHz = Math.min(freqMHz, 3e3) / 1e3;
   const hdif = CLUTTER_R_M - h;
   const theta = Math.atan(hdif / CLUTTER_WS_M) * 180 / Math.PI;
   const knu = 0.342 * Math.sqrt(fGHz);
@@ -40235,15 +40239,16 @@ function antennasFor(radioId, freqMHz) {
 var weissbergerDb = (fMHz, dM) => dM <= 0 ? 0 : dM < 14 ? 0.45 * (fMHz / 1e3) ** 0.284 * dM : 1.33 * (fMHz / 1e3) ** 0.284 * Math.min(400, dM) ** 0.588;
 var fsplDb = (dM, fMHz) => 20 * Math.log10(Math.max(dM, 1) / 1e3) + 20 * Math.log10(fMHz) + 32.44;
 var dbm = (w) => 10 * Math.log10(w * 1e3);
+var sendW = (e, freqMHz) => Number.isFinite(freqMHz) ? Math.min(e.powerW, Math.max(...powerStepsFor(e.radioId, freqMHz))) : e.powerW;
 var bodyLoss = (form) => form === "handheld" || form === "manpack" ? 3 : 0;
 function marginsFromLosses(a, b, itmLossDb, foliageDb, freqMHz = NaN) {
   assertUsableAntenna(a.antennaId, freqMHz);
   assertUsableAntenna(b.antennaId, freqMHz);
   const ra = getRadio(a.radioId), rb2 = getRadio(b.radioId), aa = getAntenna(a.antennaId), ab2 = getAntenna(b.antennaId);
   const pathDb = aa.gainDbi - aa.cableLossDb - itmLossDb - foliageDb - bodyLoss(ra.form) - bodyLoss(rb2.form) + ab2.gainDbi - ab2.cableLossDb;
-  const prxDbm = dbm(a.powerW) + pathDb;
+  const prxDbm = dbm(sendW(a, freqMHz)) + pathDb;
   const marginAB = prxDbm - (rb2.sensitivityAnalogDbm ?? rb2.sensitivityDbm);
-  const marginBA = dbm(b.powerW) + pathDb - (ra.sensitivityAnalogDbm ?? ra.sensitivityDbm);
+  const marginBA = dbm(sendW(b, freqMHz)) + pathDb - (ra.sensitivityAnalogDbm ?? ra.sensitivityDbm);
   const marginDb = Math.min(marginAB, marginBA);
   const weakDir = marginAB >= 10 && marginBA >= 10 || marginAB === marginBA ? null : marginAB < marginBA ? "ab" : "ba";
   return { marginAB, marginBA, marginDb, weakDir, prxDbm };
@@ -40524,7 +40529,7 @@ var optionalMode = (r, m) => !r.modes.some((x) => x.toLowerCase() === m) && r.mo
 function sharedComsec(a, b) {
   const fb = comsecFamilies(b);
   const out = [...comsecFamilies(a)].filter((f) => f !== "other" && fb.has(f));
-  const others = (r) => new Set(r.encryption.filter((e) => cryptoFamily(e) === "other").map((e) => e.toLowerCase()));
+  const others = (r) => new Set(r.encryption.filter((e) => cryptoFamily(e) === "other" && !/unspecified|unknown/i.test(e)).map((e) => e.toLowerCase()));
   const ob = others(b);
   for (const e of others(a)) if (ob.has(e)) out.push(e);
   return out;
@@ -40860,12 +40865,17 @@ function applyKit(e, input2, which, assumed) {
 }
 async function groundFor(engine, e, input2, which, assumed) {
   const mode = input2.foliage ?? "auto";
-  if (mode === "on" || mode === "off") return { ...e, inForest: mode === "on", inTown: false, forestSource: "user" };
+  if (mode === "on") return { ...e, inForest: true, inTown: false, forestSource: "user" };
   let cls = null;
   try {
     cls = await engine.land.classAt(e.pos);
   } catch {
     cls = null;
+  }
+  if (mode === "off") {
+    const town = withLandClass(e, cls).inTown === true;
+    if (town) assumed.push(`ground at ${which}: built-up from land cover (WorldCover class ${cls}); building loss added (ITU-R P.2108)`);
+    return { ...e, landClass: cls, inForest: false, inTown: town, forestSource: "user" };
   }
   const out = withLandClass(e, cls);
   assumed.push(cls === null ? `foliage at ${which}: open ground assumed, no land cover here` : out.inTown ? `ground at ${which}: built-up from land cover (WorldCover class ${cls}); building loss added (ITU-R P.2108)` : out.inForest ? `foliage at ${which}: tree cover from land cover (WorldCover class ${cls})` : `foliage at ${which}: open ground from land cover (WorldCover class ${cls})`);
@@ -40895,7 +40905,7 @@ async function buildEnds(engine, input2) {
   return { a, b, assumed };
 }
 function summarizeEnd(e) {
-  return { name: e.name, at: placed(e.pos), radio: e.radioId, radioName: radioLabel(getRadio(e.radioId)), powerW: e.powerW, antenna: e.antennaId, heightM: e.antennaHeightM, foliage: e.inForest ? "forest" : "open", landClass: e.landClass };
+  return { name: e.name, at: placed(e.pos), radio: e.radioId, radioName: radioLabel(getRadio(e.radioId)), powerW: e.powerW, antenna: e.antennaId, heightM: e.antennaHeightM, foliage: e.inForest ? "forest" : e.inTown ? "town" : "open", landClass: e.landClass };
 }
 
 // src/core/link-check.ts
@@ -41135,13 +41145,13 @@ function eventYielder() {
 }
 var TERRAIN_INTERVALS_MAX = 3600;
 var LANDCOVER_TILE_BYTES_MAX = 1201 * 1201;
-function worstPinnedBytes(box2, intervals = TERRAIN_INTERVALS_MAX) {
+function worstPinnedBytes(box2, intervals = TERRAIN_INTERVALS_MAX, withDrops = false) {
   const n = intervals, clamp = (v) => Math.max(0, Math.min(n, v));
   let bytes = 0;
   for (let la = Math.floor(box2.south); la <= Math.floor(box2.north); la++) for (let lo = Math.floor(box2.west); lo <= Math.floor(box2.east); lo++) {
     const rows = clamp(Math.ceil((la + 1 - box2.south) * n) + 1) - clamp(Math.floor((la + 1 - box2.north) * n) - 1) + 1;
     const cols = clamp(Math.ceil((box2.east - lo) * n) + 1) - clamp(Math.floor((box2.west - lo) * n) - 1) + 1;
-    bytes += rows * cols * 2 + LANDCOVER_TILE_BYTES_MAX;
+    bytes += rows * cols * (withDrops ? 3 : 2) + LANDCOVER_TILE_BYTES_MAX;
   }
   return bytes;
 }
@@ -73052,8 +73062,8 @@ function freeSpaceRadiusM(site, phone, floorDbm) {
   const allowedFsplDb = peak + LOS_ALLOWANCE_DB - floorDbm;
   return 1e3 * 10 ** ((allowedFsplDb - fsplDb(1e3, site.freqMHz)) / 20);
 }
-function boundRadiusM(pos2, req, intervals = TERRAIN_INTERVALS_MAX) {
-  const fits = (m) => worstPinnedBytes(sweepBox(pos2, m).box, intervals) <= COVERAGE_LIMITS.maxRetainedBytes;
+function boundRadiusM(pos2, req, intervals = TERRAIN_INTERVALS_MAX, withDrops = false) {
+  const fits = (m) => worstPinnedBytes(sweepBox(pos2, m).box, intervals, withDrops) <= COVERAGE_LIMITS.maxRetainedBytes;
   const ok2 = (m) => {
     try {
       validateCoverageRequest(asCoverage(pos2, m, req));
@@ -73073,13 +73083,13 @@ function boundRadiusM(pos2, req, intervals = TERRAIN_INTERVALS_MAX) {
   }
   return lo;
 }
-function siteRadius(site, req, intervals, reachM) {
+function siteRadius(site, req, intervals, reachM, withDrops) {
   const free = freeSpaceRadiusM(site, req.phone, req.floorDbm);
-  const limit = boundRadiusM(site.pos, req, intervals);
+  const limit = boundRadiusM(site.pos, req, intervals, withDrops);
   const r = free > limit ? { radiusM: limit, bound: true } : { radiusM: Math.max(free, req.stepM), bound: false };
   return reachM !== void 0 && reachM < r.radiusM ? { radiusM: Math.max(reachM, req.stepM), bound: false } : r;
 }
-function validateCellCoverageRequest(req, intervalsAt = () => TERRAIN_INTERVALS_MAX) {
+function validateCellCoverageRequest(req, intervalsAt = () => TERRAIN_INTERVALS_MAX, withDrops = false) {
   const fail2 = (m) => {
     throw new RangeError(m);
   };
@@ -73105,7 +73115,7 @@ function validateCellCoverageRequest(req, intervalsAt = () => TERRAIN_INTERVALS_
     if (s.sectorsDeg !== void 0 && s.sectorsDeg !== null && !(Array.isArray(s.sectorsDeg) && s.sectorsDeg.every((a) => fin2(a) && a >= 0 && a < 360))) fail2("the tower direction must be 0 to 359 degrees, or unknown");
     rePowerDbm(s.powerDbm, s.bandwidthMHz, s.tech, s.band);
     if (!fin2(f1336GainDb(0, -s.tiltDeg, { g0: s.gainDbi, phi3: SECTOR_BEAMWIDTH_DEG, tiltDeg: s.tiltDeg, ...M2292_K }))) fail2("the tower antenna gain is outside the sector pattern");
-    const r = siteRadius(s, req, intervalsAt(s.pos), reach2?.[k]);
+    const r = siteRadius(s, req, intervalsAt(s.pos), reach2?.[k], withDrops);
     validateCoverageRequest(asCoverage(s.pos, r.radiusM, req));
     return r;
   });
@@ -73129,7 +73139,7 @@ function elevationDeg(dM, txZ, rxZ) {
   const drop = dM * dM / (2 * K_FACTOR * EARTH_R);
   return Math.atan2(rxZ - drop - txZ, dM) * 180 / Math.PI;
 }
-async function computeCellCoverage(reader, req, signal, onProgress, landCover) {
+async function computeCellCoverage(reader, req, signal, onProgress, landCover, drops) {
   validateCellCoverageRequest(req);
   const intervals = /* @__PURE__ */ new Map();
   for (const s of req.sites) {
@@ -73139,7 +73149,7 @@ async function computeCellCoverage(reader, req, signal, onProgress, landCover) {
     const w = await reader.tileWindow(key, probe).catch(() => null);
     intervals.set(key, w && w.size >= 2 ? Math.min(w.size - 1, TERRAIN_INTERVALS_MAX) : TERRAIN_INTERVALS_MAX);
   }
-  const radii = validateCellCoverageRequest(req, (p) => intervals.get(tileKey(p.lat, p.lon)) ?? TERRAIN_INTERVALS_MAX);
+  const radii = validateCellCoverageRequest(req, (p) => intervals.get(tileKey(p.lat, p.lon)) ?? TERRAIN_INTERVALS_MAX, !!drops);
   const t0 = performance.now();
   const { sites, radials, gridPx, phone, floorDbm } = req;
   const missing2 = /* @__PURE__ */ new Set();
@@ -73167,7 +73177,7 @@ async function computeCellCoverage(reader, req, signal, onProgress, landCover) {
       const horizonM = radioHorizonM(s.heightM, phone.heightM);
       const stopLevel = usableSignalMinDbm(s.tech) - STOP_BELOW_EDGE_DB;
       const { box: box2 } = sweepBox(s.pos, radiusM);
-      const pinned = await pinTerrain(reader, box2, signal, landCover, CELL_MEMORY_MESSAGE);
+      const pinned = await pinTerrain(reader, box2, signal, landCover, CELL_MEMORY_MESSAGE, drops);
       if ("cancelled" in pinned) return pinned;
       pinned.missing = missing2;
       const forestDb = weissbergerDb(s.freqMHz, FOREST_DEPTH_M3);
@@ -73186,11 +73196,12 @@ async function computeCellCoverage(reader, req, signal, onProgress, landCover) {
         else {
           const row = new Float32Array(avail).fill(NaN);
           const txZ = elevM[0] + s.heightM;
+          const ground2 = drops ? radialGround(pinned, points, elevM, avail, false, phone.inForest) : null;
           const offAz = offAzimuthDeg(s, brg) ?? 0;
           let belowSinceM = null, earlyStop = false;
           for (let i = 0; i < avail; i++) {
             const dM = i * stepM;
-            const loss = guardedPrefixLoss(itmIn, elevM, i, stepM, s.freqMHz);
+            const loss = guardedPrefixLoss(itmIn, elevM, i, stepM, s.freqMHz, ground2?.at(i));
             const woods = phone.inForest || forestAround(pinned, points[i], stepM / 2);
             const town = !phone.inForest && builtAround(pinned, points[i], stepM / 2);
             const foliage = (woods && town ? Math.max(forestDb, phoneBuiltDb) : woods ? forestDb : town ? phoneBuiltDb : 0) + towerBuiltDb;
@@ -73484,6 +73495,8 @@ var PROVINCE_COPY = {
   provinceLabel: "PROVINCE",
   coverageCheck: "ADD COVERAGE FOR THE TOWERS ON SCREEN",
   coverageHelp: "Phone signal is drawn only around the towers on screen, up to 12 per network; every tower of the province is still a pin.",
+  coverageCheckPack: "ADD COVERAGE FOR THE WHOLE PROVINCE",
+  coverageHelpPack: "Phone signal is drawn around every tower of the province from the coverage computed ahead of time.",
   lowBandCheck: 'INCLUDE LOW-BAND "MAY REACH" LAYER',
   exportKey: "EXPORT KMZ",
   stop: "STOP",
@@ -73503,6 +73516,9 @@ var PROVINCE_COPY = {
   failed: "The towers could not be exported.",
   awake: "Switching apps may stop this.",
   progress: (n, total) => `Estimating towers on screen: network ${n} of ${total}.`,
+  packNote: (built) => `Coverage precomputed on ${built} for the whole province.`,
+  packStale: "Tower lists have changed since the coverage was precomputed.",
+  packNoSignalFor: (net) => `The precomputed coverage has no usable signal for ${net} in this province.`,
   noneOnScreen: (net) => `No ${net} towers that can be modelled are on screen, so no phone signal is drawn for ${net}.`
 };
 
@@ -73513,6 +73529,8 @@ var HATCH_NAME = "No terrain data";
 var REACH_NOTE = "Best case only: the band is not recorded, so the solid colours remain the reliable estimate.";
 var HATCH_NOTE = "Grey hatch: no terrain is installed here, so no estimate is drawn. Dashes: some towers lacked terrain, so the colour may be stronger than shown.";
 var COVERAGE_SENTENCE = "Phone signal is estimated only for the towers that were on screen when this file was made (up to 12 per network), so clear ground does not mean no signal.";
+var PROVINCE_PACK_COVERAGE_NAME = "Estimated phone signal, whole province (precomputed)";
+var PACK_COVERAGE_SENTENCE = "Phone signal is the precomputed estimate for every modelled tower of the network; clear ground means no usable signal, or ground the estimate did not analyse.";
 var PINS_ONLY_SENTENCE = "This file has the towers and the province outline only; no phone signal estimate was drawn.";
 var POSITION_NOTE = "Tower position is a crowd estimate from phone reports, not a survey.";
 var MAST_NOTE = "Mast position is mapped in OpenStreetMap; its technology and band are not recorded.";
@@ -73598,6 +73616,7 @@ var ring = (r) => r.map(([lon, lat]) => `${num3(lon)},${num3(lat)},0`).join(" ")
 var outline = (p) => `<Placemark>${tag2("name", `${p.name} border`)}<styleUrl>#outline</styleUrl><MultiGeometry>` + p.rings.flatMap((poly) => poly.map((r) => `<LineString><tessellate>1</tessellate><coordinates>${ring(r)}</coordinates></LineString>`)).join("") + "</MultiGeometry></Placemark>";
 async function buildProvinceKmz(o) {
   const { province, choice, pins, coverage, now } = o;
+  const covName = o.precomputed ? PROVINCE_PACK_COVERAGE_NAME : PROVINCE_COVERAGE_NAME, covSentence = o.precomputed ? PACK_COVERAGE_SENTENCE : COVERAGE_SENTENCE;
   const exported = `Exported ${iso2(now)}`;
   const hasCoverage = RF_NETWORKS.some((n) => coverage[n]);
   const zip = new import_jszip2.default(), date5 = new Date(now.getTime());
@@ -73616,7 +73635,7 @@ async function buildProvinceKmz(o) {
         inner += overlay({ name: REACH_LABEL, lines: [REACH_NOTE, exported], order: 1, hidden: true, href: `${base}-low-band-may-reach.png`, bounds: cov.reach.bounds });
       }
       put(`${base}-phone-signal.png`, await encodePngDeflated(provinceSignalImage(cov.main, n)));
-      inner += overlay({ name: PROVINCE_COVERAGE_NAME, lines: [COVERAGE_SENTENCE, PROVINCE_COPY.coverageNote, exported], order: 2, href: `${base}-phone-signal.png`, bounds: cov.main.bounds });
+      inner += overlay({ name: covName, lines: [covSentence, PROVINCE_COPY.coverageNote, exported], order: 2, href: `${base}-phone-signal.png`, bounds: cov.main.bounds });
     }
     for (const f of SUBFOLDERS) {
       const here = pins.filter((p) => p.network === n && p.folder === f);
@@ -73637,7 +73656,7 @@ async function buildProvinceKmz(o) {
   const description = htmlLines2([
     countLine(pins, choice),
     exported,
-    hasCoverage ? COVERAGE_SENTENCE : PINS_ONLY_SENTENCE,
+    hasCoverage ? covSentence : PINS_ONLY_SENTENCE,
     ...o.notes,
     POSITION_NOTE,
     ...hasCoverage ? [PROVINCE_COPY.coverageNote] : [],
@@ -73673,6 +73692,16 @@ async function terrainTester(reader, bbox) {
   }
   return (pos2) => have.has(tileKey(pos2.lat, pos2.lon));
 }
+async function packCoversProvince(pack, bbox, terrainAt) {
+  const [w, s, e, n] = bbox;
+  let any2 = false;
+  for (let lat = Math.floor(s); lat <= Math.floor(n); lat++) for (let lon = Math.floor(w); lon <= Math.floor(e); lon++) {
+    const held = await pack.hasTile(tileKey(lat, lon));
+    if (held) any2 = true;
+    else if (terrainAt({ lat: lat + 0.5, lon: lon + 0.5 })) return false;
+  }
+  return any2;
+}
 async function runProvinceExport(o) {
   const inProvince2 = towersIn(o.provinces, o.province, o.towers);
   const pins = pinsFor(inProvince2, o.choice);
@@ -73680,8 +73709,22 @@ async function runProvinceExport(o) {
   const coverage = {};
   const notes = [];
   let partTerrain = false;
+  let pack = o.pack && (!o.pack.partial || o.pack.partial === o.province.name) ? o.pack : null;
+  if (pack && !await packCoversProvince(pack, o.province.bbox, o.terrainAt)) pack = null;
   const noTerrainNets = [], noSignalNets = [];
-  if (o.coverage && !o.view) notes.push(PROVINCE_COPY.noView);
+  if (o.coverage && pack) {
+    const longSide = o.tier === "high" && o.choice !== "all" ? 2048 : 1024;
+    for (let i = 0; i < nets.length; i++) {
+      const net = nets[i];
+      if (o.signal.stopped) return "stopped";
+      o.onNetwork(i + 1, nets.length);
+      const grids = await pack.classGrids(gridFor(o.province, longSide), net);
+      if (grids.main.cls.some((c) => c >= 4) || grids.reach.cls.some((c) => c >= 4)) coverage[net] = { main: grids.main, reach: grids.reach.cls.some((c) => c >= 4) && o.lowBand ? grids.reach : null };
+      else noSignalNets.push(net);
+    }
+    notes.push(PROVINCE_COPY.packNote(pack.built));
+    if (pack.stale) notes.push(PROVINCE_COPY.packStale);
+  } else if (o.coverage && !o.view) notes.push(PROVINCE_COPY.noView);
   else if (o.coverage && o.view) {
     const { bounds, centre } = o.view;
     const onScreen = o.towers.filter((t) => t.pos.lon >= bounds.west && t.pos.lon <= bounds.east && t.pos.lat >= bounds.south && t.pos.lat <= bounds.north);
@@ -73720,10 +73763,10 @@ async function runProvinceExport(o) {
     if (Object.keys(coverage).length === 0) notes.push(PROVINCE_COPY.noTerrain);
     else for (const net of noTerrainNets) notes.push(PROVINCE_COPY.noTerrainFor(NAME[net]));
   }
-  for (const net of noSignalNets) notes.push(PROVINCE_COPY.noSignalFor(NAME[net]));
+  for (const net of noSignalNets) notes.push(pack && o.coverage ? PROVINCE_COPY.packNoSignalFor(NAME[net]) : PROVINCE_COPY.noSignalFor(NAME[net]));
   if (partTerrain) notes.push(PROVINCE_COPY.partTerrain);
   if (o.signal.stopped) return "stopped";
-  const bytes = await buildProvinceKmz({ province: o.province, choice: o.choice, pins, coverage, now: o.now, notes });
+  const bytes = await buildProvinceKmz({ province: o.province, choice: o.choice, pins, coverage, now: o.now, notes, precomputed: !!(pack && o.coverage) });
   return { name: provinceExportName(o.choice, o.province, o.now), bytes, notes };
 }
 
@@ -73837,7 +73880,7 @@ async function provinceTowersKmz(ctx, input2, ctl) {
       coverage: wantCoverage,
       lowBand: input2.lowBand ?? true,
       view,
-      run: (req, progress) => computeCellCoverage(engine.reader, req, run.ctl.signal, progress, engine.land),
+      run: (req, progress) => computeCellCoverage(engine.reader, req, run.ctl.signal, progress, engine.land, engine.forest),
       cancel: async () => {
         run.ctl.signal.cancelled = true;
       },
