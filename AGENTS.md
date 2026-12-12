@@ -28,6 +28,7 @@ claude mcp add los-radios -- npx -y github:Atticus-42/los-radios-ai mcp
 - `coverage-map` for one site: writes a KMZ and a PNG and reports the share of area in each class.
 - `profile` for two positions: writes an SVG terrain profile.
 - `towers-near` and `province-towers-kmz` for phone towers.
+- `phone-signal` for the estimated Smart, Globe and DITO signal at points in Luzon, from the coverage pack `cover-luzon`. Report NOT_ANALYSED as no answer, never as no signal.
 - `list-radios`, `packs`, `mgrs` for radio ids, map packs and position conversion.
 
 Positions are a 10-digit MGRS such as `51P TT 32887 00372`, or `--a.at.lat 14.5 --a.at.lon 121.0`.

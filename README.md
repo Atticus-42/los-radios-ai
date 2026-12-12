@@ -106,7 +106,8 @@ This repository carries `AGENTS.md` and `SKILL.md` (an agent skill named `los-ra
 - `coverage_map`: coverage around one site, written as a KMZ and a PNG, with the share of area in each class.
 - `profile`: terrain profile between two points, written as an SVG.
 - `towers_near`: phone towers near a point: OpenCelliD cells, OpenStreetMap masts, and Smart and Globe sites with their sector directions and heights.
-- `province_towers_kmz`: a KMZ of the towers of one province, with estimated signal if asked.
+- `phone_signal`: the estimated Smart, Globe and DITO signal at one or more points in Luzon (STRONG, FAIR, WEAK, NO_SIGNAL or NOT_ANALYSED), read in about a second from the precomputed coverage pack `cover-luzon`. NOT_ANALYSED means the pack has no answer there, never that there is no signal.
+- `province_towers_kmz`: a KMZ of the towers of one province, with estimated signal if asked: the whole province from `cover-luzon` when it is installed, otherwise around a point.
 - `packs`: list or download map packs.
 - `mgrs`: convert between 10-digit MGRS and latitude/longitude.
 - `guide`: the same text as `help`.

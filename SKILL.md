@@ -1,6 +1,6 @@
 ---
 name: los-radios
-description: Radio line-of-sight propagation for the Philippines with the LOS Radios engine. Use when asked to propagate a radio link, do a link check or link budget for VHF/UHF radios, find a relay hill, draw radio coverage or a coverage map, plot a terrain profile, or look up phone towers near a point. Triggers on propagate, line of sight, link check, radio coverage, relay, LOS Radios, MGRS.
+description: Radio line-of-sight propagation for the Philippines with the LOS Radios engine. Use when asked to propagate a radio link, do a link check or link budget for VHF/UHF radios, find a relay hill, draw radio coverage or a coverage map, plot a terrain profile, look up phone towers near a point, or check phone signal (Smart, Globe, DITO) at a point. Triggers on propagate, line of sight, link check, radio coverage, relay, LOS Radios, MGRS.
 ---
 
 # Los Radios: radio line-of-sight propagation
@@ -17,6 +17,7 @@ The user gives two positions (MGRS or latitude and longitude) and wants to know 
 2. Check a link: `npx -y github:Atticus-42/los-radios-ai link-check --a.at "51P TT 32887 00372" --b.at "51P TT 40100 05500"`
 3. If it is MARGINAL or NO_LINK, look for a relay: `npx -y github:Atticus-42/los-radios-ai find-relay --a.at "51P TT 32887 00372" --b.at "51P TT 40100 05500"`
 4. For one site's reach, write a map: `npx -y github:Atticus-42/los-radios-ai coverage-map --site.at "51P TT 32887 00372" --radiusKm 5`
+5. For phone signal at a point in Luzon: `npx -y github:Atticus-42/los-radios-ai phone-signal --at "51P TT 32887 00372"` (it reads the coverage pack cover-luzon; NOT_ANALYSED means no answer, never no signal).
 
 Leave out radio, power, antenna, height, foliage and frequency to use the app defaults; pick a radio with `list-radios`. If an MCP server is better for your client, add it with `claude mcp add los-radios -- npx -y github:Atticus-42/los-radios-ai mcp`.
 
